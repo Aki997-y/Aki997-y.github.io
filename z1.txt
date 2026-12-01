@@ -1,0 +1,5 @@
+mkdir -p ~/workspace/zip_test && cd ~/workspace/zip_test && df -h ~ | tail -1
+make_zip() { name=$1; target=$2; rm -f dummy.bin $name; truncate -s $((target-116)) dummy.bin; zip -0 -X -q $name dummy.bin; rm -f dummy.bin; echo "$name 指定=$target 実際=$(stat -c %s $name) 差=$(( $(stat -c %s $name) - target ))"; }
+make_zip test_10mb.zip 10000000
+make_zip test_10mb_1.zip 9999999
+unzip -l test_10mb.zip
