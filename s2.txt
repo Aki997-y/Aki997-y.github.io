@@ -1,0 +1,5 @@
+[ -n "$ID" ] || { echo "先に ID=i-xxxx を実行してください"; return 2>/dev/null || exit; }
+[ -f ~/.ssh/my-key-tes-s-main.pem ] || ssh-keygen -q -t rsa -b 2048 -m PEM -f ~/.ssh/my-key-tes-s-main.pem -N ""
+grep -q "host bastion-tes-s-main$" ~/.ssh/config || printf '%s\n' "host bastion-tes-s-main" "  Hostname $ID" "  ProxyCommand sh -c \"aws --region ap-northeast-3 ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'\"" "  Port 22" "  User ec2-user" "  IdentityFile /home/coder/.ssh/my-key-tes-s-main.pem" >> ~/.ssh/config
+echo "===== 公開鍵（踏み台の authorized_keys に追記する1行） ====="
+cat ~/.ssh/my-key-tes-s-main.pem.pub
