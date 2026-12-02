@@ -1,0 +1,1 @@
+ledger-reading-service と ledger-reading-process で、ledger_reading_scan_queue のメッセージを受けてDXSuiteを呼び出している処理と、読取結果をERRORにしている条件（タイムアウト、VisibilityTimeoutの扱い含む）を教えてください。コードの変更・コマンド実行はしないでください。

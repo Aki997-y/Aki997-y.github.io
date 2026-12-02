@@ -1,0 +1,1 @@
+cd ~/workspace; for r in ledger-reading-service ledger-reading-process; do [ -d $r ] && echo "skip $r" || git clone -q https://gitlab.altemista.dil-base.com/digitalclaim-src/ap02/$r.git || echo "NG $r"; done; ls -d ledger-reading*
