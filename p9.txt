@@ -1,0 +1,2 @@
+image-reception が呼んでいる読取サービスのAPI（/api/v2/receptions/scan/semi）を受けている側のリポジトリを、~/workspace 配下から探してください。
+見つかったら、DXSuiteを呼び出している関数と、読取結果をERRORにしている条件を教えてください。コードの変更・コマンド実行はしないでください。
