@@ -1,0 +1,26 @@
+AI-Vista対応 既存処理の理解（スキャンルート・請求書）　12/2 楊
+
+1. 全体の流れ
+ICCからZIP受領（file-reception-process）
+→ 画像受付・帳票情報設定（image-reception）
+→ 読取依頼（ledger-reading-service が受付、SQSへ）
+→ 読取処理（ledger-reading-process がプロキシ経由で外部分類サービス＝DXSuite相当を呼び出し）
+→ 読取結果のDB登録（image-reception）
+→ 中間ファイル作成（st-mid-file-create-process）
+→ ICCへ返却（mid-file-transfer-batch）
+
+2. 99エラーについて
+・99は読取不能専用のフラグではなく、ICC返却時の「システムエラー区分」
+・流れ：読取結果ERROR → 帳票ERROR → 中間ファイル作成スキップ → 返却時に区分99
+・読取不能かどうかは外部サービス側が判定し、結果がERRORならこちらでERRORにしている
+・ledger-reading-processはVisibilityTimeoutを超えると処理を打ち切り、SQSで再処理される（11/5性能試験の99の原因）
+・tes-s-bcp性能試験の99は、プロキシ内のzip展開でのメモリ不足が原因と推察されている（井手口さん調査）
+
+3. AI Vistaを入れる場所（考え）
+・ledger-reading-processで、外部サービスの結果がERRORになった帳票をERRORにする前に、AI Vistaで再読取するのが影響が一番小さいと思う
+・その場合、通信エラー・タイムアウトによるERRORと、読取不能によるERRORを区別する必要がある
+
+4. 未確認・次に見ること
+・外部サービスが「読取不能」と判断する具体的な条件
+・AI VistaのAPI・返ってくる結果の形式
+・proxy-classifyledger-serviceの外部サービス呼出し部分
