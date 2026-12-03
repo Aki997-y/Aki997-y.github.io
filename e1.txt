@@ -1,0 +1,1 @@
+tr -d '\r' < ~/err.txt | sed '/^$/d' > ~/err2.txt; rm -rf ~/err_lst; mkdir -p ~/err_lst; for f in ~/amp-lstfile-tool/AmpedListFiles/$DIR/*.lst; do o=~/err_lst/$(basename "$f"); r=$(grep -F -f ~/err2.txt "$f"); [ -n "$r" ] && printf '%s' "$r" > "$o"; done; echo "lst数: $(ls ~/err_lst | wc -l)"; echo "画像数: $(cat ~/err_lst/* | grep -c .)"; echo "対象画像数: $(wc -l < ~/err2.txt)"
