@@ -1,0 +1,4 @@
+・資料間の相違
+　・開発者ガイドでは、registries配下のパス（GET /api/v1/registries/{registry_id}/workflows/{id}/{version}/executions/{execution_id}）が記載されている。
+　・完全リファレンス仕様書では、GET /api/v1/executions/{execution_id} が記載されている。
+　・実装時は、稼働環境の /docs または /openapi.json で実際のパスとレスポンス構造を確認する必要がある（要確認）。
