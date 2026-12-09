@@ -1,0 +1,41 @@
+1層（vista-conversion-process）設計メモ（初版）　12/9 楊
+
+■位置づけ
+・案②-2の「定型帳票テキスト化2」にあたる処理
+・99エラーとなった請求書（7025・7026・7027）のVista読取結果を受け取り、既存の中間ファイル作成処理へ連携する
+・既存の中間ファイル作成処理（st-mid-file-create-process）は今回変更しない想定
+
+■入力・出力（想定）
+・入力：1層SQS（vista-conversion-queue）のメッセージ、Vistaの読取結果（実行詳細のoutput.transactions[].extracted_data）
+・出力：中間ファイル作成処理のキュー（SQS_Q_NAME_FILE_CREATE）。形式は既存のtext-conversionの出力に合わせる想定（要確認）
+
+■処理の流れ（案）
+1. SQSメッセージを受信
+2. Vistaの読取結果を取得
+3. 読取結果の項目をOCR後の項目名にマッピング（帳票マッピング資料のD列）
+4. 既存のtext-conversionと同じ形式で中間ファイル作成処理へ連携
+5. エラー時は1層エラー関数（vista-conversion-error-entry-function）へ
+
+■変換の考え方
+・VistaをOCR後項目に合わせる場合、住所のLLM分割・住所マスタ検索・チェックボックスの「.」結合は、既存の中間ファイル作成処理で行われるため、1層では行わない
+・ゆうちょ記号の中央3桁切り出しは、既存コードに該当処理が見当たらないため要確認
+・項目ごとの変換は「Mapping対象項目一覧」を参照
+
+■現状（ひな型）
+・main.pyは空で、SQS受信・処理クラスは未実装
+・ECSタスク定義に SQS_Q_NAME_VISTA_CONVERSION、SQS_Q_NAME_FILE_CREATE が定義済み
+
+■確認事項
+・出力形式をtext-conversionの出力に合わせてよいか
+・transactions[].status がFAILEDの項目の扱い（一部の項目だけ失敗した場合）
+・ゆうちょ記号の加工をどこで行うか
+・Vistaの区分値の出力形式（Vista側確認中）
+
+
+
+・AI-Vista 1層（Mapping）：帳票マッピング資料を確認し、Mapping対象項目一覧を作成（2.5h）
+・既存処理（住所分割・住所マスタ検索・区分値結合）の所在と再利用可否の調査（2.0h）
+・1層ひな型（vista-conversion-process）の構成確認、設計メモ（初版）作成（2.0h）
+・進捗報告、連絡対応（1.5h）
+合計：8.0h
+明日：text-conversion・ファイル受領の確認、VistaPF開発引継ぎ資料の確認、設計メモへの反映
