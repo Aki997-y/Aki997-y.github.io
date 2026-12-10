@@ -1,0 +1,15 @@
+【1】ターミナル（text-conversionのリポジトリを探してclone）
+cd ~/workspace && for g in ap01 ap02; do for r in text-conversion-process st-text-conversion-process text-conversion-service; do [ -d $r ] || git clone -q https://gitlab.altemista.dil-base.com/digitalclaim-src/$g/$r.git 2>/dev/null && echo "OK $g/$r"; done; done; ls -d *text* 2>/dev/null
+
+※何も出なければ、GitLabで「text-conversion」を検索してリポジトリ名を確認し、git clone する
+
+【2】Copilotに送る
+text-conversion のリポジトリ（定型帳票テキスト化）について、以下を表で教えてください。コードの変更・コマンド実行はしないでください。
+・処理の流れ（SQSで何を受け取り、どこからOCR結果を取得し、何をして、どこへ送るか）
+・中間ファイル作成処理（st-mid-file-create-process）へ連携するデータの形式（SQSメッセージの項目、DBやS3に保存する内容と項目名）
+・OCR結果（DXSuiteの読取結果）をどのような形式に変換しているか（項目名・値の持ち方）
+・エラー時の動き（エラー関数、ステータス更新）
+・新しい1層（vista-conversion-process）で、DXSuiteの代わりにVistaの読取結果を同じ形式に変換して連携する場合、参考にすべき関数・ファイル
+
+【3】Copilotに送る（ファイル受領）
+file-reception-process で、ZIPを受領した後に後続（帳票読取・テキスト化）へ処理を振り分けている箇所と、その条件（帳票種別・フォームIDなど）を教えてください。99エラーの再処理ZIP（ファイル名を変えて再投入する想定）を、新しいVista用の処理へ振り分けるとしたら、どこを変更する必要がありそうかも教えてください。コードの変更・コマンド実行はしないでください。
