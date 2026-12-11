@@ -1,0 +1,79 @@
+# 基本設計：vista-conversion-process（1層 Vista用テキスト化処理）
+
+作成：楊（2026/12/11）
+
+## 1. 概要
+99エラーとなった請求書（7025・7026・7027）の再処理ZIPを受け取り、2層（AI-VISTA読取サービス）に読取を依頼し、読取結果をDBに保存したうえで、既存の中間ファイル作成処理へ連携する。
+既存の定型帳票テキスト化処理（text-conversion-process）をベースとし、OCRの依頼先を2層 AI-VISTA読取サービスに置き換える。
+
+## 2. 前提
+- 99エラー帳票はVistaルートのみで処理する（質問シートNo.14）
+- 再処理ZIPのVistaルートへの振り分けはファイル受領で行う（既存資材の改修で対応）
+- Vistaの読取結果を既存のocr_result形式に変換する処理は2層／3層で行う。1層では変換しない
+- 帳票マスタの参照・workflow_id等の取得は2層で行う。1層では帳票マスタ判定・OCR経路の振り分けを行わない（No.11、No.17）
+- 既存のtext-conversion-process、中間ファイル作成処理（st-mid-file-create-process）は変更しない
+
+## 3. 処理の位置づけ
+```
+ファイル受領（file-reception-process）
+　↓ 再処理ZIPのみ：1層SQS（vista-conversion-queue）
+1層：vista-conversion-process（本処理）
+　↓ 受付API・結果取得API
+2層：AI-VISTA読取サービス（vista-ocr-service／vista-ocr-process）
+　↓
+3層：proxy-vista-service → AI Vista
+1層 → 画像受付サービス（DB保存） → 中間ファイル作成処理へ通知（group_id）
+```
+
+## 4. 処理概要
+| No | 処理 | 内容 | 既存からの変更 |
+|---|---|---|---|
+| 1 | SQSメッセージ受信 | 1層SQS（vista-conversion-queue）から受付IDを受信する | キュー名のみ変更 |
+| 2 | ZIP情報取得 | 画像受付サービスからZIPの保存先を取得し、S3からZIPを取得する | 流用 |
+| 3 | ZIP・画像の検証 | .lstの存在・形式、画像件数、拡張子、サイズ等を検証する | 流用 |
+| 4 | 原画像保存・画像情報登録 | 原画像をS3に保存し、画像受付サービスに画像・帳票情報を登録する | 流用 |
+| 5 | 読取依頼 | 2層の受付API（POST /api/v2/receptions）に、画像ごとの保存先とform_id（.lstの値）を渡して読取を依頼する | 変更（依頼先を1本化。workflow_id・sort_config_idは不要） |
+| 6 | 結果ポーリング | 2層の結果取得API（GET /api/v2/receptions/{reception_id}）で親ステータスを確認し、COMPLETED／ERRORになるまで待機する | 変更（問い合わせ先） |
+| 7 | 結果のDB保存 | 画像ごとの読取結果（detection_results）を、既存と同様にocr_resultとして画像受付サービス経由でDBに保存する | 流用（No.12） |
+| 8 | 中間ファイル作成への通知 | 中間ファイル作成処理のSQSにgroup_idを送信する | 流用 |
+| 9 | 終了処理 | 入力SQSメッセージを削除し、ZIPのステータスをCOMPLETEDに更新する | 流用 |
+
+## 5. 既存処理から不要になる処理
+- 帳票マスタ判定によるOCR経路の振り分け（定型・準定型・LLM帳票）
+- DXSuite系の受付API（/api/v2/receptions/scan/ledger、/scan/semi、/llm/scan）の呼び出し
+
+## 6. 2層APIの利用
+| API | 内容 |
+|---|---|
+| 受付API | POST /api/v2/receptions。リクエスト：受付ID、画像ごとの保存先（original_bucket、edited_bucket、path）、form_id。レスポンス：受付ID |
+| 結果取得API | GET /api/v2/receptions/{reception_id}。レスポンス：親ステータス（RECEIVED／PROCESSING／COMPLETED／ERROR）、画像ごとのステータスと読取結果（column_name、value、confidence、座標等） |
+- 具体的なインターフェースは2層の処理設計書（AP2-11 AI-VISTA読取サービス）に従う
+
+## 7. 入出力
+| 区分 | 内容 |
+|---|---|
+| 入力 | 1層SQS（vista-conversion-queue）：受付ID |
+| 入力 | S3：再処理ZIP（画像＋.lst） |
+| 出力 | 画像受付サービス（DB）：画像・帳票情報、読取結果 |
+| 出力 | 中間ファイル作成処理のSQS：group_id |
+
+## 8. 使用する主な設定
+| 名前 | 用途 |
+|---|---|
+| SQS_Q_NAME_VISTA_CONVERSION | 入力キュー |
+| SQS_Q_NAME_FILE_CREATE | 中間ファイル作成処理への通知キュー |
+| 2層 AI-VISTA読取サービスのエンドポイント | 読取依頼・結果取得 |
+| S3バケット（原画像、バックアップ等） | ZIP取得、原画像保存 |
+| ポーリング間隔・上限、可視性タイムアウト | 結果待ち |
+
+## 9. エラー処理
+| 発生箇所 | 内容 | 対応 |
+|---|---|---|
+| ZIP・画像の検証 | 形式不正、件数不一致等 | 既存と同様に該当画像・ZIPをERRORとする |
+| 受付API | 4xx（リクエスト不正） | 該当帳票をERRORとする |
+| 受付API・結果取得API | 5xx、接続失敗、タイムアウト | リトライし、上限到達時は該当帳票をERRORとする |
+| 結果取得 | 親がERROR、または親がCOMPLETEDで一部の画像がERROR | 該当帳票をERRORとする。ERROR帳票はICCへ99として返却される（No.13） |
+| 処理全体 | 可視性タイムアウト超過 | メッセージがVista用DLQへ移り、1層エラー関数が起動する |
+
+## 10. 残課題
+- 2層の処理設計書は未レビューのため、確定後にAPI項目を反映する
