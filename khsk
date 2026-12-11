@@ -1,0 +1,112 @@
+基本設計：vista-conversion-process（1層 Vista用テキスト化処理）
+作成：楊（2026/12/10）　ステータス：レビュー前（初版）
+
+1. 概要
+99エラーとなった請求書（7025・7026・7027）を再処理するZIPを受け取り、2層（vista-ocr-service）にVistaでの読取を依頼し、読取結果を既存の中間ファイル作成処理へ連携する。 既存の定型帳票テキスト化処理（text-conversion-process）をベースとし、OCRの依頼先をDXSuite系の読取サービスから2層 vista-ocr-service に置き換える。
+
+2. 前提
+Vistaの読取結果を既存のocr_result形式に変換する処理は、2層または3層で行う。1層では変換しない
+99エラー再処理ZIPのVista経路への振り分けは、ファイル受領で行う（ZIP名で判定）
+既存のtext-conversion-processは変更しない
+中間ファイル作成処理（st-mid-file-create-process）は変更しない
+3. 処理の位置づけ
+ファイル受領（file-reception-process）
+　↓ 再処理ZIPのみ：1層SQS（vista-conversion-queue）
+1層：vista-conversion-process（本処理）
+　↓ 読取依頼・結果取得
+2層：vista-ocr-service ／ vista-ocr-process
+　↓
+3層：proxy-vista-service → AI Vista
+1層 → 画像受付サービス（DB保存） → 中間ファイル作成処理へ通知（group_id）
+
+4. 処理概要
+No
+処理
+内容
+既存からの変更
+1
+SQSメッセージ受信
+1層SQS（vista-conversion-queue）から受付ID（reception_id）を受信する
+キュー名のみ変更
+2
+ZIP情報取得
+画像受付サービスからZIPの保存先を取得し、S3からZIPを取得する
+流用
+3
+ZIP・画像の検証
+.lstの存在・形式、画像件数、拡張子、サイズ等を検証する
+流用
+4
+原画像保存・画像情報登録
+原画像をS3（original bucket）に保存し、画像受付サービスに画像・帳票情報を登録する
+流用
+5
+読取依頼
+2層 vista-ocr-service に読取を依頼する
+変更（依頼先・API）
+6
+結果ポーリング
+2層に読取状態を問い合わせ、完了するまで待機する
+変更（問い合わせ先・判定）
+7
+結果のDB保存
+2層から返された読取結果（ocr_result形式）を、画像受付サービス経由でDBに保存する
+流用
+8
+中間ファイル作成への通知
+中間ファイル作成処理のSQSに group_id を送信する
+流用
+9
+終了処理
+入力SQSメッセージを削除し、ZIPのステータスをCOMPLETEDに更新する
+流用
+5. 既存処理から不要になる処理
+OCR経路の振り分け（定型・準定型・LLM帳票）：Vista経路は2層 vista-ocr-service へ一本化する
+DXSuite用の受付API（/api/v2/receptions/scan/ledger、/scan/semi 等）の呼び出し
+6. 入出力
+区分
+内容
+入力
+1層SQS（vista-conversion-queue）：受付ID
+入力
+S3：再処理ZIP（画像＋.lst）
+出力
+画像受付サービス（DB）：画像・帳票情報、読取結果
+出力
+中間ファイル作成処理のSQS：group_id
+7. 使用する主な設定（環境変数）
+名前
+用途
+SQS_Q_NAME_VISTA_CONVERSION
+入力キュー
+SQS_Q_NAME_FILE_CREATE
+中間ファイル作成処理への通知キュー
+2層 vista-ocr-service のエンドポイント
+読取依頼・結果取得
+S3バケット（原画像、バックアップ等）
+ZIP取得、原画像保存
+ポーリング間隔・上限、可視性タイムアウト
+結果待ち
+8. エラー処理（概要）
+発生箇所
+内容
+対応
+ZIP・画像の検証
+形式不正、件数不一致等
+該当画像・ZIPをERRORとし、1層エラー関数へ連携
+読取依頼・結果取得
+2層の呼び出し失敗、タイムアウト
+該当帳票をERRORとし、エラー関数へ連携。SQSの再処理方針は要確認
+読取結果
+Vista側で読取失敗（一部項目の失敗を含む）
+2層の返却内容に従いステータスを設定（要確認）
+DB保存・SQS送信
+画像受付サービス、SQSの失敗
+既存のtext-conversionと同様
+エラー時の詳細は、1層エラー関数（vista-conversion-error-entry-function）の基本設計で定義する
+9. 確認事項
+2層 vista-ocr-service のAPI（依頼・結果取得のパス、リクエスト・レスポンス）
+1層で帳票マスタ判定（form_id等の取得）が必要か
+Vistaで読取が失敗した場合のステータス、99として返すかどうか
+読取結果のDB保存を1層で行うか、2層で行うか
+ファイル受領でのZIP名による判定方法（ファイル名ルール）
