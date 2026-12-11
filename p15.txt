@@ -1,0 +1,34 @@
+【1】準備（VS Codeで新規ファイルを作り、設計書を貼る）
+~/workspace/vista_design/ に以下の2ファイルを作り、Confluenceの各ページを Ctrl+A → Ctrl+C で貼り付けて保存
+・ap2_reception_api.md   ← AI-VISTA読取サービス用受付API処理設計書
+・ap2_result_api.md      ← AI-VISTA読取サービス_結果取得API処理設計書
+（概要設計書もあれば ap2_overview.md として保存）
+
+【2】Copilotに送る
+~/workspace/vista_design/ の ap2_reception_api.md・ap2_result_api.md は、2層 AI-VISTA読取サービスの受付API・結果取得APIの処理設計書です。
+1層 vista-conversion-process（既存の text-conversion-process をベースにしたVista用テキスト化処理）から、この2つのAPIを呼び出します。
+以下を表形式で整理してください。コードの変更・コマンド実行はしないでください。
+
+1. 受付API
+　・メソッド、パス
+　・リクエスト項目（項目名／型／必須／1層で設定する値の取得元）
+　・レスポンス項目（項目名／型／1層での使い道）
+　・エラー時のレスポンス（HTTPステータス／エラーコード／1層での対応）
+2. 結果取得API
+　・メソッド、パス
+　・リクエスト項目
+　・レスポンス項目（親の状態、子（画像・帳票）ごとの状態、読取結果 ocr_result の構造）
+　・状態の種類と、1層でポーリングを終了する条件
+　・エラー時のレスポンスと1層での対応
+3. 既存の text-conversion が呼んでいる読取サービスAPI（/api/v2/receptions/scan/semi 等、/api/v2/receptions/{group_id}）との違い
+　列：項目／既存／AI-VISTA読取サービス／1層での変更点
+4. 1層の処理への反映内容
+　1層の処理「5.読取依頼」「6.結果ポーリング」「7.結果のDB保存」「エラー処理」それぞれで、何をどう変更すればよいか
+5. 設計書から読み取れない点・確認事項
+結果を ~/workspace/vista_design/ap2_api_1層反映.md に保存してください。
+
+【3】Copilotに送る（1層エラー関数の基本設計の下書き）
+~/workspace/vista_design/ の vistaエラー関数整理.md をもとに、1層エラー関数 vista-conversion-error-entry-function の基本設計（処理概要レベル）を作成してください。
+構成：1.概要／2.前提／3.起動契機／4.処理概要（No・処理・内容・既存からの変更）／5.入出力／6.使用する設定（環境変数・SQS）／7.エラー処理／8.確認事項
+既存のエラー関数をベースにし、変更点だけを明確にしてください。推測した部分は「要確認」と書いてください。
+結果を ~/workspace/vista_design/基本設計_1層エラー関数.md に保存してください。
