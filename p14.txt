@@ -1,0 +1,13 @@
+【1】ターミナル（既存のエラー関数をclone。名前が違えばGitLabで「error-entry-function」を検索）
+cd ~/workspace && for r in text-conversion-error-entry-function; do for g in ap01 ap02; do [ -d $r ] || git clone -q https://gitlab.altemista.dil-base.com/digitalclaim-src/$g/$r.git 2>/dev/null && echo "OK $g/$r"; done; done; ls -d *error-entry-function*
+
+【2】Copilotに送る
+text-conversion のエラー関数（error-entry-function）を確認し、新しい1層エラー関数 vista-conversion-error-entry-function の基本設計（処理概要レベル）の土台として、以下を表で整理してください。コードの変更・コマンド実行はしないでください。
+1. 起動のきっかけ（どこから・何を受け取って起動するか：SQSのDLQ、Lambdaの非同期呼び出し等）
+2. 処理ステップ一覧（No／処理名／内容／入力／出力／呼び出し先）
+3. 更新するステータス・エラーコード、ログ出力の内容
+4. 後続への連携（中間ファイル作成処理への通知、ICCへの99返却につながる部分）
+5. 使用している環境変数・SQS・DB
+6. Vista用（1層 vista-conversion-process 用）にする場合の変更点（そのまま流用／変更／不要）
+7. 確認事項
+結果を ~/workspace/vista_design/error_function_整理.md に保存してください。
