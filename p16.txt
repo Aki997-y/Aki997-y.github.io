@@ -1,0 +1,19 @@
+【1】準備（VS Codeで ~/workspace/vista_design/ に新規ファイルを作り、Confluenceから Ctrl+A → Ctrl+C で貼り付けて保存）
+・ref_text_conversion_v3.md   ← テキスト化実行プロセス(LLMルート追加版)_v3
+・bd_vista_conversion.md      ← 自分の1層基本設計（vista-conversion-process）
+（ap2_reception_api.md・ap2_result_api.md・ap2_api_1層反映.md は前回作成済みのものを使う）
+
+【2】Copilotに送る
+~/workspace/vista_design/ の以下をもとに、1層 vista-conversion-process の詳細設計書の下書きを作成してください。
+・ref_text_conversion_v3.md：既存のテキスト化実行プロセスの詳細設計書（この章立て・表の形式・記載粒度に合わせる）
+・bd_vista_conversion.md：1層の基本設計（処理概要・前提・確認済み事項）
+・ap2_reception_api.md、ap2_result_api.md、ap2_api_1層反映.md：2層AI-VISTA読取サービスのAPI
+・~/workspace/text-conversion-process のソース（既存処理の流用部分の根拠）
+
+ルール
+・章立て・表の列・記載粒度は ref_text_conversion_v3.md と同じにする
+・既存と同じ部分は既存の記載を流用し、変更点（OCR依頼先を2層AI-VISTA読取サービスに一本化、帳票マスタ判定・OCR経路振り分け・form_info_master取得APIは不要、Vistaルートフラグの設定、原画像はVista用S3（新規）へ再アップロード）を反映する
+・既存の設計書にあってVistaでは不要になる章・項目は「対象外（理由）」と書く
+・設計書・ソースから判断できない点は推測で埋めず「要確認」と書き、最後に確認事項一覧としてまとめる
+・コードの変更・コマンド実行はしない
+結果を ~/workspace/vista_design/詳細設計_vista-conversion-process.md に保存してください。
