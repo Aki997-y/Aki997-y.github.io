@@ -1,0 +1,58 @@
+■ upload_to_s3 改修案（99エラー用画像の投入）
+
+方針：
+input_file_99 フォルダに置いた lst だけ、7025/7026/7027 を 99エラー用画像に差し替える。
+input_file の lst はこれまで通り通常画像を使う。
+両フォルダの lst はファイル名順に1件ずつ処理する。
+
+----------------------------------------
+① input_image に画像を追加
+  7025_99.jpg / 7026_99.jpg / 7027_99.jpg
+
+----------------------------------------
+② upload_to_s3.conf に追加（INPUT_FILE_DIR の下）
+
+# 99エラー用 入力ファイル（lstファイル）ディレクトリ
+INPUT_FILE_99_DIR="input_file_99"
+
+----------------------------------------
+③ upload_to_s3.sh：絶対パス変換の行（INPUT_FILE_DIR の行）の下に追加
+
+[[ "${INPUT_FILE_99_DIR}" != /* ]] && INPUT_FILE_99_DIR="${SCRIPT_DIR}/${INPUT_FILE_99_DIR}"
+
+----------------------------------------
+④ upload_to_s3.sh：IMAGE_MAPPING 定義の下に追加
+
+# 99エラー用画像マッピング（input_file_99 の lst のみ使用）
+declare -A IMAGE_MAPPING_99
+IMAGE_MAPPING_99[7025]="7025_99.jpg"
+IMAGE_MAPPING_99[7026]="7026_99.jpg"
+IMAGE_MAPPING_99[7027]="7027_99.jpg"
+
+----------------------------------------
+⑤ upload_to_s3.sh：process_lst_file 内、画像を取る行
+
+（変更前）
+local source_image="${IMAGE_MAPPING[$col2]:-}"
+
+（変更後）
+local source_image="${IMAGE_MAPPING[$col2]:-}"
+if [[ "$lst_file" == "${INPUT_FILE_99_DIR}/"* && -n "${IMAGE_MAPPING_99[$col2]:-}" ]]; then
+  source_image="${IMAGE_MAPPING_99[$col2]}"
+fi
+
+----------------------------------------
+⑥ upload_to_s3.sh：メイン処理、lst 一覧を取る行
+
+（変更前）
+lst_files=($(ls -1 "${INPUT_FILE_DIR}"/*.lst 2>/dev/null | sort))
+
+（変更後）
+mkdir -p "${INPUT_FILE_99_DIR}"
+lst_files=($(ls -1 "${INPUT_FILE_DIR}"/*.lst "${INPUT_FILE_99_DIR}"/*.lst 2>/dev/null | awk -F/ '{print $NF"\t"$0}' | sort | cut -f2))
+
+----------------------------------------
+⑦ 確認ポイント
+・lst 削除の行が "${INPUT_FILE_DIR}/..." を使っていたら "$lst_file" に変える
+・upload_to_s3_20s.sh が upload_to_s3.sh を呼んでいるだけか確認（中に同じ処理があれば同様に修正）
+・README に input_file_99 の使い方を追記
