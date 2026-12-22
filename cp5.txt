@@ -1,0 +1,3 @@
+先ほど修正した4ファイル（upload_to_s3.conf、upload_to_s3.sh、upload_to_s3_20s.sh、README.md）を、
+git clone した ~/workspace/perf-test-tools の同じ場所に上書きコピーしてください。
+その後 perf-test-tools で git status と git diff を実行して、結果を見せてください。
