@@ -1,7 +1,0 @@
-~/workspace/perf-test-tools で、変更した4ファイルを git add して、以下のメッセージでコミットし、
-feature/add_input_file_99 ブランチを origin に push してください。
-
-コミットメッセージ：
-upload_to_s3: 99エラー用ZIP投入のため input_file_99 を追加
-
-push 後、GitLab でマージリクエストを作成するURLが表示されたら教えてください。
